@@ -29,6 +29,7 @@ REASONS = "'deactivated', 'chat_not_found', 'migrated'"
 SOURCES = "'telegram_update', 'send_error', 'user_activity', 'lookup'"
 PLAYLIST_FORMATS = "'m3u', 'vlc', 'xspf'"
 NOW = sa.text("CURRENT_TIMESTAMP")
+IS_REACHABLE = "status IN ('creator', 'administrator', 'member', 'restricted') AND unreachable_reason IS NULL"
 
 
 def _tz() -> sa.TIMESTAMP:
@@ -54,6 +55,7 @@ def upgrade() -> None:
         sa.Column("unreachable_reason", sa.String(32)),
         sa.Column("unreachable_at", _tz()),
         sa.Column("migrated_to_chat_id", sa.BigInteger()),
+        sa.Column("is_reachable", sa.Boolean(), sa.Computed(IS_REACHABLE, persisted=True)),
         sa.Column("created_at", _tz(), nullable=False, server_default=NOW),
         sa.Column("last_active_at", _tz()),
         sa.CheckConstraint(f"type IN ({TYPES})", name="ck_chats_type"),
@@ -62,7 +64,7 @@ def upgrade() -> None:
             f"unreachable_reason IS NULL OR unreachable_reason IN ({REASONS})", name="ck_chats_unreachable_reason"
         ),
     )
-    for column in ("type", "status", "created_at", "last_active_at"):
+    for column in ("type", "status", "is_reachable", "created_at", "last_active_at"):
         op.create_index(f"ix_chats_{column}", "chats", [column])
 
     op.create_table(

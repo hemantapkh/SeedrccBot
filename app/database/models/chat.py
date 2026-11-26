@@ -7,7 +7,7 @@ same way. Bot-specific data lives in other tables keyed by chat_id.
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import TIMESTAMP, BigInteger, Boolean, CheckConstraint, ForeignKey, Integer, String, func
+from sqlalchemy import TIMESTAMP, BigInteger, Boolean, CheckConstraint, Computed, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.models.base import Base
@@ -34,6 +34,9 @@ class ChatStatus(StrEnum):
 
 
 REACHABLE = (ChatStatus.CREATOR, ChatStatus.ADMINISTRATOR, ChatStatus.MEMBER, ChatStatus.RESTRICTED)
+
+# The database computes chats.is_reachable with this; nothing in the app writes it.
+IS_REACHABLE_SQL = f"status IN ({', '.join(f"'{s.value}'" for s in REACHABLE)}) AND unreachable_reason IS NULL"
 
 
 class UnreachableReason(StrEnum):
@@ -87,6 +90,8 @@ class Chat(Base):
     unreachable_reason: Mapped[str | None] = mapped_column(String(32))
     unreachable_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     migrated_to_chat_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Whether a message can be delivered: filter broadcasts on this.
+    is_reachable: Mapped[bool] = mapped_column(Boolean, Computed(IS_REACHABLE_SQL, persisted=True), index=True)
 
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now(), index=True)
     last_active_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), index=True)

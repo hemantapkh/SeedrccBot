@@ -5,14 +5,14 @@ from telethon import events
 
 from app.bot.decorators import setup_handler
 from app.bot.views.active_downloads_view import render_download_status
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=True)
 async def active_download_callback(
     event: events.CallbackQuery.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
 ):
@@ -34,7 +34,7 @@ async def active_download_callback(
 @setup_handler(require_auth=True)
 async def cancel_download_callback(
     event: events.CallbackQuery.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
 ):

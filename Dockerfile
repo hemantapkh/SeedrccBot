@@ -19,4 +19,5 @@ COPY images images
 
 RUN uv sync --group ${DATABASE_TYPE} --no-dev --frozen
 
-CMD ["python3", "app/__main__.py"]
+# Migrate the database schema first, then start the bot.
+CMD ["sh", "-c", "python3 -m app.migrate && exec python3 app/__main__.py"]

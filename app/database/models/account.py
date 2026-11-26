@@ -1,26 +1,22 @@
 """Account model for storing Seedr account information."""
 
-from typing import TYPE_CHECKING
-
-from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.models.base import Base, TimestampMixin
 from app.utils.encryption import EncryptedType
-
-if TYPE_CHECKING:
-    from app.database.models.user import User
 
 
 class Account(Base, TimestampMixin):
     __tablename__ = "accounts"
     __table_args__ = (
-        UniqueConstraint("seedr_account_id", "user_id", name="uq_seedr_account_user"),
+        UniqueConstraint("seedr_account_id", "chat_id", name="uq_accounts_seedr_account_chat"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
+    chat_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("chats.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
@@ -37,8 +33,5 @@ class Account(Base, TimestampMixin):
     password: Mapped[str | None] = mapped_column(EncryptedType, nullable=True)
     cookie: Mapped[str | None] = mapped_column(EncryptedType, nullable=True)
 
-    # Relationships
-    user: Mapped[User] = relationship("User", back_populates="accounts")
-
     def __repr__(self) -> str:
-        return f"<Account(id={self.id}, seedr_account_id={self.seedr_account_id}, user_id={self.user_id})>"
+        return f"<Account(id={self.id}, seedr_account_id={self.seedr_account_id}, chat_id={self.chat_id})>"

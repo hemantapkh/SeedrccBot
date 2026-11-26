@@ -16,17 +16,17 @@ from app.bot.views.login_view import (
     render_store_password_prompt,
 )
 from app.database import get_session
-from app.database.models import User
-from app.database.repository import AccountRepository, UserRepository
+from app.database.models import Setting
+from app.database.repository import AccountRepository, SettingRepository
 from app.utils.language import Translator
 
 
 @setup_handler()
-async def login_email_callback(event: events.CallbackQuery.Event, user: User, translator: Translator):
+async def login_email_callback(event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator):
     """Handle email/password login callback."""
-    has_accounts = bool(user.default_account_id)
+    has_accounts = bool(user_settings.default_account_id)
     try:
-        async with bot.conversation(user.telegram_id, timeout=300) as conv:
+        async with bot.conversation(user_settings.chat_id, timeout=300) as conv:
             await event.delete()
             # Prompt for email address
             email = await ask(conv, render_enter_email(translator), translator, has_accounts)
@@ -59,7 +59,7 @@ async def login_email_callback(event: events.CallbackQuery.Event, user: User, tr
             async with get_session() as session:
                 account_repo = AccountRepository(session)
                 account = await account_repo.create(
-                    user_id=user.id,
+                    chat_id=user_settings.chat_id,
                     seedr_account_id=str(settings.account.user_id),
                     token=token.to_base64(),
                     username=settings.account.username,
@@ -68,7 +68,7 @@ async def login_email_callback(event: events.CallbackQuery.Event, user: User, tr
                     is_premium=bool(settings.account.premium),
                     invites_remaining=settings.account.invites,
                 )
-                await UserRepository(session).update_settings(event, user.id, default_account_id=account.id)
+                await SettingRepository(session).update(event, user_settings.chat_id, default_account_id=account.id)
 
             view = render_logged_in(settings.account.username, translator)
             await status_message.edit(view.message, buttons=view.buttons)

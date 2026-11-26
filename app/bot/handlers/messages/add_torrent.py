@@ -15,7 +15,7 @@ from app.bot.views.add_torrent_view import (
 )
 from app.bot.views.shared_view import render_processing_message
 from app.config import settings
-from app.database.models import User
+from app.database.models import Setting
 from app.utils import extract_magnet_from_text, format_size
 from app.utils.language import Translator
 
@@ -23,7 +23,7 @@ from app.utils.language import Translator
 @setup_handler(require_auth=True)
 async def add_torrent_handler(
     event: events.NewMessage.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
     magnet_link: str | None = None,
@@ -62,7 +62,7 @@ async def add_torrent_handler(
 @setup_handler(require_auth=True)
 async def handle_torrent_file(
     event: events.NewMessage.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
 ):

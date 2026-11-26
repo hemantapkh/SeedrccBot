@@ -9,13 +9,13 @@ from app.bot.views.status_view import (
     render_failed_to_delete_file_message,
     render_failed_to_delete_folder_message,
 )
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=True)
 async def delete_file_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """Handle file deletion callback."""
     file_id = str(int(event.data.decode().replace("delete_file_", "")))
@@ -30,7 +30,7 @@ async def delete_file_callback(
 
 @setup_handler(require_auth=True)
 async def delete_folder_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """Handle folder deletion callback."""
     folder_id = str(int(event.data.decode().replace("delete_folder_", "")))

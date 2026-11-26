@@ -9,13 +9,13 @@ from app.bot.views.link_view import (
     render_folder_link_message,
 )
 from app.bot.views.status_view import render_error_fetching_link_message
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=True)
 async def file_link_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """Handle file download link generation."""
     file_id = str(int(event.data.decode().replace("file_link_", "")))
@@ -30,7 +30,7 @@ async def file_link_callback(
 
 @setup_handler(require_auth=True)
 async def folder_link_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """Handle folder download link generation."""
     folder_id = str(int(event.data.decode().replace("folder_link_", "")))

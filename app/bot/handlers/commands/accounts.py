@@ -5,7 +5,7 @@ from telethon import events
 from app.bot.decorators import setup_handler
 from app.bot.views.accounts_view import render_accounts_message
 from app.database import get_session
-from app.database.models import User
+from app.database.models import Setting
 from app.database.repository import AccountRepository
 from app.utils.language import Translator
 
@@ -13,7 +13,7 @@ from app.utils.language import Translator
 @setup_handler(require_auth=True)
 async def accounts_handler(
     event: events.NewMessage.Event | events.CallbackQuery.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
 ):
     """Shows list of accounts and management options."""
@@ -21,9 +21,9 @@ async def accounts_handler(
 
     async with get_session() as session:
         account_repo = AccountRepository(session)
-        accounts = await account_repo.get_by_user_id(user.id)
+        accounts = await account_repo.get_by_chat_id(user_settings.chat_id)
 
-    view = render_accounts_message(accounts, user.default_account_id, translator)
+    view = render_accounts_message(accounts, user_settings.default_account_id, translator)
 
     if is_callback:
         await event.edit(view.message, buttons=view.buttons)

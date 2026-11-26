@@ -6,13 +6,13 @@ from app.bot.decorators import setup_handler
 from app.bot.handlers.messages.add_torrent import add_torrent_handler
 from app.bot.utils.commands import set_user_commands
 from app.bot.views.start_view import render_start_message
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler()
-async def start_handler(event: events.NewMessage.Event, user: User, translator: Translator):
-    has_accounts = bool(user.default_account_id)
+async def start_handler(event: events.NewMessage.Event, user_settings: Setting, translator: Translator):
+    has_accounts = bool(user_settings.default_account_id)
     text = event.message.raw_text or ""
 
     # Check for deep link start parameter

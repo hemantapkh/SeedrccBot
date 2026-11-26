@@ -4,6 +4,7 @@ import asyncio
 
 from structlog import get_logger
 from telethon import events
+from telethon.tl import types
 
 from app.bot.client import bot
 from app.bot.handlers.callbacks.account_management import (
@@ -35,10 +36,11 @@ from app.bot.handlers.commands.info import info_handler
 from app.bot.handlers.commands.login import login_handler
 from app.bot.handlers.commands.signup import signup_handler
 from app.bot.handlers.commands.start import start_handler
+from app.bot.handlers.membership import bot_stopped
 from app.bot.handlers.messages.add_torrent import add_torrent_handler, handle_torrent_file
 from app.bot.handlers.messages.text_message import text_message_handler
 from app.config import settings
-from app.database import close_db, init_db
+from app.database import close_db
 from app.database.session import validate_encryption_key
 from app.services.sentry import init_sentry
 
@@ -50,10 +52,6 @@ async def main():
     init_sentry()
     logger.info(f"Starting {settings.bot_name}")
 
-    # Initialize database
-    logger.info("Initializing database")
-    await init_db()
-
     # Validate encryption key
     logger.info("Validating encryption key")
     await validate_encryption_key()
@@ -64,6 +62,9 @@ async def main():
 
     # Register handlers
     logger.info("Registering handlers")
+
+    # Reachability (never stops propagation)
+    bot.add_event_handler(bot_stopped, events.Raw(types.UpdateBotStopped))
 
     # Command handlers
     bot.add_event_handler(start_handler, events.NewMessage(pattern="/start"))

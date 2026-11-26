@@ -9,12 +9,14 @@ from app.bot.handlers.commands.files import files_handler
 from app.bot.handlers.commands.info import info_handler
 from app.bot.handlers.commands.login import login_handler
 from app.bot.handlers.commands.signup import signup_handler
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=False)
-async def text_message_handler(event: events.NewMessage.Event, user: User, translator: Translator, **kwargs):
+async def text_message_handler(
+    event: events.NewMessage.Event, user_settings: Setting, translator: Translator, **kwargs
+):
     """
     Handles text messages from reply keyboard buttons.
     """
@@ -33,4 +35,4 @@ async def text_message_handler(event: events.NewMessage.Event, user: User, trans
     handler = actions.get(text)
     if handler:
         # Call the respective handler
-        await handler(event, user=user)
+        await handler(event, user_settings=user_settings)

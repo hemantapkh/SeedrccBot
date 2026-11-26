@@ -9,12 +9,13 @@ from seedrcc import AsyncSeedr, Token
 from seedrcc.exceptions import APIError, AuthenticationError, SeedrError
 from structlog import get_logger
 from telethon import errors, events
+from telethon.tl import types as tl_types
 
 from app.bot.views import ViewResponse
 from app.bot.views.accounts_view import render_no_account
 from app.database import get_session
-from app.database.models import User
-from app.database.repository import AccountRepository, UserRepository
+from app.database.models import Setting
+from app.database.repository import AccountRepository, ChatRepository, SettingRepository
 from app.exceptions import NoAccountError
 from app.services.seedr import on_token_refresh
 from app.utils.language import Translator, get_language_service
@@ -26,30 +27,32 @@ language_service = get_language_service()
 async def _inject_dependencies(
     func: Callable[..., Coroutine],
     event: events.NewMessage.Event | events.CallbackQuery.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     require_auth: bool,
 ) -> dict:
     """Injects dependencies, including the Seedr client if required."""
     dependencies = {
         "event": event,
-        "user": user,
+        "user_settings": user_settings,
         "translator": translator,
         "client": event.client,
     }
 
     if require_auth:
-        if not user.default_account_id:
+        if not user_settings.default_account_id:
             raise NoAccountError()
 
         async with get_session() as session:
-            account = await AccountRepository(session).get_by_id(user.default_account_id, user.id)
+            account = await AccountRepository(session).get_by_id(
+                user_settings.default_account_id, user_settings.chat_id
+            )
 
         if not account:
             raise NoAccountError()
 
         token_instance = Token.from_base64(account.token)
-        callback = functools.partial(on_token_refresh, account_id=account.id, user_id=user.id)
+        callback = functools.partial(on_token_refresh, account_id=account.id, chat_id=user_settings.chat_id)
         seedr_client = AsyncSeedr(token=token_instance, on_token_refresh=callback)
         dependencies["seedr_client"] = seedr_client
 
@@ -118,17 +121,17 @@ def setup_handler(require_auth: bool = False):
             translator = None
             seedr_client: AsyncSeedr | None = None
             try:
-                user = kwargs.get("user")
-                if not user:
-                    username = event.sender.username if event.sender else None
+                user_settings = kwargs.get("user_settings")
+                if not user_settings:
+                    sender = event.sender if isinstance(event.sender, tl_types.User) else None
                     async with get_session() as session:
-                        user = await UserRepository(session).get_or_create(
-                            telegram_id=event.sender_id, username=username
-                        )
+                        # Keep the person's chat row current: profile, last active, reachable.
+                        await ChatRepository(session).upsert(event.sender_id, sender)
+                        user_settings = await SettingRepository(session).get_or_create(event.sender_id)
 
-                translator = language_service.get_translator(user.language)
+                translator = language_service.get_translator(user_settings.language)
 
-                injected_kwargs = await _inject_dependencies(func, event, user, translator, require_auth)
+                injected_kwargs = await _inject_dependencies(func, event, user_settings, translator, require_auth)
                 seedr_client: AsyncSeedr | None = injected_kwargs.get("seedr_client")
 
                 # Merge original kwargs with injected dependencies (injected takes precedence)

@@ -6,14 +6,14 @@ from telethon import events
 from app.bot.decorators import setup_handler
 from app.bot.views.info_view import render_account_info
 from app.bot.views.shared_view import render_processing_message
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=True)
 async def info_handler(
     event: events.NewMessage.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
 ):

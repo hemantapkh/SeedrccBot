@@ -11,15 +11,15 @@ from app.bot.views.playlist_view import (
     render_playlist_message,
 )
 from app.database import get_session
-from app.database.models import User
-from app.database.repository import UserRepository
+from app.database.models import Setting
+from app.database.repository import SettingRepository
 from app.utils.language import Translator
 from app.utils.playlist import generate_file_playlist, generate_folder_playlist
 
 
 @setup_handler(require_auth=True)
 async def playlist_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """Handle playlist generation callback."""
     callback_data = event.data.decode()
@@ -29,7 +29,7 @@ async def playlist_callback(
     media_id_str = "_".join(parts[3:])
 
     async with get_session() as session:
-        await UserRepository(session).update_settings(event, user.id, playlist_format=playlist_type)
+        await SettingRepository(session).update(event, user_settings.chat_id, playlist_format=playlist_type)
 
     playlist_result = None
     if media_type == "file":

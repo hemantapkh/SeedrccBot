@@ -11,13 +11,13 @@ from app.bot.views.login_view import (
     render_logged_in,
 )
 from app.database import get_session
-from app.database.models import User
-from app.database.repository import AccountRepository, UserRepository
+from app.database.models import Setting
+from app.database.repository import AccountRepository, SettingRepository
 from app.utils.language import Translator
 
 
 @setup_handler()
-async def authorize_device_callback(event: events.CallbackQuery.Event, user: User, translator: Translator):
+async def authorize_device_callback(event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator):
     """Handle device authorization start callback."""
     device_data = await AsyncSeedr.get_device_code()
     view = render_authorize_device(device_data.device_code, device_data.user_code, translator)
@@ -25,7 +25,7 @@ async def authorize_device_callback(event: events.CallbackQuery.Event, user: Use
 
 
 @setup_handler()
-async def auth_complete_callback(event: events.CallbackQuery.Event, user: User, translator: Translator):
+async def auth_complete_callback(event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator):
     """Handle authorization completion callback."""
     device_code = event.data.decode().replace("auth_complete_", "")
 
@@ -37,7 +37,7 @@ async def auth_complete_callback(event: events.CallbackQuery.Event, user: User, 
         async with get_session() as session:
             account_repo = AccountRepository(session)
             account = await account_repo.create(
-                user_id=user.id,
+                chat_id=user_settings.chat_id,
                 seedr_account_id=str(settings.account.user_id),
                 token=token.to_base64(),
                 username=settings.account.username,
@@ -46,7 +46,7 @@ async def auth_complete_callback(event: events.CallbackQuery.Event, user: User, 
                 invites_remaining=settings.account.invites,
             )
 
-            await UserRepository(session).update_settings(event, user.id, default_account_id=account.id)
+            await SettingRepository(session).update(event, user_settings.chat_id, default_account_id=account.id)
 
         view = render_logged_in(settings.account.username, translator)
         await event.edit(view.message, buttons=view.buttons)

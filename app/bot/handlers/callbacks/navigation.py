@@ -8,14 +8,14 @@ from app.bot.views.navigation_view import (
     render_file_details_message,
     render_folder_contents_message,
 )
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 from app.utils.validators import parse_callback_data
 
 
 @setup_handler(require_auth=True)
 async def folder_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """
     Handle folder navigation callback.
@@ -37,7 +37,7 @@ async def folder_callback(
 
 @setup_handler(require_auth=True)
 async def file_callback(
-    event: events.CallbackQuery.Event, user: User, translator: Translator, seedr_client: AsyncSeedr
+    event: events.CallbackQuery.Event, user_settings: Setting, translator: Translator, seedr_client: AsyncSeedr
 ):
     """
     Handle file view callback.
@@ -62,7 +62,7 @@ async def file_callback(
         await event.answer(translator.get("fileNotFound"), alert=True)
         return
 
-    playlist_format = user.playlist_format or "m3u"
+    playlist_format = user_settings.playlist_format or "m3u"
     view = render_file_details_message(
         file_metadata=file_metadata,
         playlist_format=playlist_format,

@@ -7,14 +7,14 @@ from app.bot.decorators import setup_handler
 from app.bot.views.navigation_view import render_folder_contents_message
 from app.bot.views.shared_view import render_processing_message
 from app.bot.views.status_view import render_no_files_message
-from app.database.models import User
+from app.database.models import Setting
 from app.utils.language import Translator
 
 
 @setup_handler(require_auth=True)
 async def files_handler(
     event: events.NewMessage.Event,
-    user: User,
+    user_settings: Setting,
     translator: Translator,
     seedr_client: AsyncSeedr,
     folder_id: str | None = None,
